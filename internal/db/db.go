@@ -183,6 +183,14 @@ func SetWorkspaceStatus(ctx context.Context, dbConn *sql.DB, id int64, status st
 	return err
 }
 
+func ResetBusyWorkspaces(ctx context.Context, dbConn *sql.DB) (int64, error) {
+	res, err := dbConn.ExecContext(ctx, "UPDATE workspaces SET status='idle' WHERE status='busy'")
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}
+
 func DeleteWorkspaceRow(ctx context.Context, dbConn *sql.DB, id int64) error {
 	_, err := dbConn.ExecContext(ctx, `DELETE FROM workspaces WHERE id=?`, id)
 	return err

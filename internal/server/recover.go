@@ -43,3 +43,14 @@ func (a *App) recoverStaleBuilds(ctx context.Context) {
 		a.postStatus(b.Owner, b.Name, b.SHA, "error", gh.StatusDescriptionWithLogsHint(ghDesc, b.ID))
 	}
 }
+
+func (a *App) recoverStaleWorkspaces(ctx context.Context) error {
+	count, err := db.ResetBusyWorkspaces(ctx, a.db)
+	if err != nil {
+		return fmt.Errorf("reset busy workspace states: %w", err)
+	}
+	if count > 0 {
+		daemonLog.Printf("recovery: released %d busy workspace(s) left by a previous daemon run", count)
+	}
+	return nil
+}

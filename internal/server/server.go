@@ -117,12 +117,6 @@ func (a *App) Run(ctx context.Context) error {
 	}
 	_ = a.store.Refresh()
 
-	a.recoverStaleBuilds(ctx)
-
-	go a.configReloader(ctx)
-	go a.scheduler(ctx)
-	go a.pruner(ctx)
-
 	removeSocket(a.socketPath)
 	if err := os.MkdirAll(filepath.Dir(a.socketPath), 0o755); err != nil {
 		return err
@@ -140,16 +134,33 @@ func (a *App) Run(ctx context.Context) error {
 	}()
 
 	cfg := a.store.Get()
+	var tcpLn net.Listener
 	if addr := cfg.Listen; addr != "" {
-		tcpLn, err := net.Listen("tcp", addr)
+		tcpLn, err = net.Listen("tcp", addr)
 		if err != nil {
 			return fmt.Errorf("tcp listen on %s: %w", addr, err)
 		}
+		defer tcpLn.Close()
 		daemonLog.Printf("listening on tcp %s", addr)
 		go func() {
 			<-ctx.Done()
 			_ = tcpLn.Close()
 		}()
+	}
+
+	a.recoverStaleBuilds(ctx)
+	if err := a.recoverStaleWorkspaces(ctx); err != nil {
+		return fmt.Errorf("recover workspace state: %w", err)
+	}
+	if err := a.pruneWorkspaces(ctx, a.store.Get().WorkspaceTTL); err != nil {
+		daemonLog.Printf("pruner: initial workspace prune failed: %v", err)
+	}
+
+	go a.configReloader(ctx)
+	go a.scheduler(ctx)
+	go a.pruner(ctx)
+
+	if tcpLn != nil {
 		go func() {
 			for {
 				conn, err := tcpLn.Accept()
