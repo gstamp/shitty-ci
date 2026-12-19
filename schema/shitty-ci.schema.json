@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": ".shitty-ci.yml",
+  "description": "Per-repository build configuration for shitty-ci. Place this file at the repository root. It is read from the commit being built.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["steps"],
+  "properties": {
+    "branches": {
+      "$ref": "#/$defs/refFilter",
+      "description": "Remote branches that trigger builds. Omit to build all branches. A legacy empty list also means all branches."
+    },
+    "tags": {
+      "$ref": "#/$defs/refFilter",
+      "description": "Tags that trigger builds. Omit to build no tags. A legacy empty list also means no tags."
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Build steps. They run sequentially in the workspace via `sh -c`. The first non-zero exit fails the build.",
+      "items": { "$ref": "#/$defs/step" }
+    },
+    "env": {
+      "type": "object",
+      "description": "Environment variables added to every step. Applied before the SHITTY_CI_* variables, which always win.",
+      "propertyNames": {
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": ["string", "number", "boolean"]
+      }
+    },
+    "build_timeout": {
+      "type": "string",
+      "description": "Per-repository build timeout, as a Go duration string (for example 45m or 1h30m). Overrides the daemon default.",
+      "pattern": "^\\+?(0|((\\d+(\\.\\d+)?|\\.\\d+)(ns|us|µs|μs|ms|s|m|h))+)$",
+      "examples": ["30m", "45m", "1h30m"]
+    }
+  },
+  "$defs": {
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["run"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Label shown in logs. Defaults to \"(unnamed)\" when omitted."
+        },
+        "run": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Shell command, executed with `sh -c` in the workspace directory."
+        },
+        "branches": {
+          "$ref": "#/$defs/refFilter",
+          "description": "Run this step only on matching branches. A step with only `branches` is skipped on tag builds."
+        },
+        "tags": {
+          "$ref": "#/$defs/refFilter",
+          "description": "Run this step only on matching tags. A step with only `tags` is skipped on branch builds."
+        }
+      }
+    },
+    "refFilter": {
+      "description": "Either a list of globs (OR semantics) or a mapping with `include` and optional `exclude`. Globs use doublestar syntax: `*` matches within one path segment, `**` matches across segments. Glob validity is checked by the daemon, not by this schema.",
+      "oneOf": [
+        {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["include"],
+          "properties": {
+            "include": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 },
+              "description": "A ref matches when it matches any of these globs. An empty list matches nothing."
+            },
+            "exclude": {
+              "type": ["array", "null"],
+              "items": { "type": "string", "minLength": 1 },
+              "description": "A ref is rejected when it matches any of these globs."
+            }
+          }
+        }
+      ]
+    }
+  }
+}

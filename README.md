@@ -63,7 +63,7 @@ Put the binary somewhere on your `PATH`, or run it via an absolute path.
 Default config path:
 
 - `$XDG_CONFIG_HOME/shitty-ci/config.yml`  
-  (usually `~/.config/shitty-ci/config.yml`)
+  (usually `~/.config/shitty-ci/config.yml`; a JSON Schema for it is in [`schema/config.schema.json`](schema/config.schema.json))
 
 If the file is missing, built-in defaults apply. Example:
 
@@ -154,6 +154,14 @@ steps:
 # Optional: per-repo file timeout override
 # build_timeout: 45m
 ```
+
+A JSON Schema for this file is in [`schema/shitty-ci.schema.json`](schema/shitty-ci.schema.json). For editor completion and validation with the YAML language server, add this as the first line of `.shitty-ci.yml` (adjust the path to point at your checkout of the schema):
+
+```yaml
+# yaml-language-server: $schema=./path/to/shitty-ci.schema.json
+```
+
+The schema is stricter than the daemon in a few places, so editors flag mistakes the daemon would otherwise ignore: unknown or misspelled keys (the daemon ignores them silently), a missing `run`, and an invalid `build_timeout` (the daemon silently falls back to the default). It cannot check glob syntax; the daemon does that.
 
 **Semantics:**
 

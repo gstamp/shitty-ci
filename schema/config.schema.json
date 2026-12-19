@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "shitty-ci config.yml",
+  "description": "Daemon configuration for shitty-ci. Usually at $XDG_CONFIG_HOME/shitty-ci/config.yml (~/.config/shitty-ci/config.yml). Every key is optional; omitted keys use the defaults shown in each description.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "poll_interval": {
+      "$ref": "#/$defs/duration",
+      "description": "How often to poll GitHub for new commits. Default: 30s.",
+      "examples": ["30s", "2m"]
+    },
+    "max_concurrent_builds": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Maximum number of builds that run at once. Default: 4. Values below 1 are ignored by the daemon and the default is used.",
+      "examples": [4]
+    },
+    "build_timeout": {
+      "$ref": "#/$defs/duration",
+      "description": "Default timeout for a build. A repository's own .shitty-ci.yml build_timeout overrides it. Default: 30m.",
+      "examples": ["30m", "1h"]
+    },
+    "github_token": {
+      "type": "string",
+      "description": "Personal access token with repo:status scope (or Commit statuses read/write for fine-grained tokens). Used for GitHub API calls unless github_app is configured. Treat this file as a secret when it contains a token."
+    },
+    "github_app": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "GitHub App credentials for the Checks and Commit Statuses APIs. When set, takes precedence over github_token for all GitHub API calls. Only applied when at least one of its fields is set.",
+      "properties": {
+        "app_id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The GitHub App's ID."
+        },
+        "installation_id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The installation ID of the app on the target account."
+        },
+        "private_key_path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Absolute path to the app's PEM private key. Not validated by the schema; the daemon reads it at startup."
+        }
+      }
+    },
+    "data_dir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Directory for the database, logs and workspaces. Default: the XDG data directory for shitty-ci.",
+      "examples": ["/var/lib/shitty-ci"]
+    },
+    "workspace_ttl": {
+      "$ref": "#/$defs/duration",
+      "description": "How long an unused build workspace is kept before it is cleaned up. Default: 24h.",
+      "examples": ["24h", "72h"]
+    },
+    "listen": {
+      "type": "string",
+      "minLength": 1,
+      "description": "TCP address (host:port) for remote CLI access. Changing it requires a daemon restart. Unset by default, which means only the local Unix socket is available.",
+      "examples": ["127.0.0.1:9876"]
+    }
+  },
+  "$defs": {
+    "duration": {
+      "type": "string",
+      "description": "A Go duration string, such as 30s, 45m, 24h or 1h30m.",
+      "pattern": "^\\+?(0|((\\d+(\\.\\d+)?|\\.\\d+)(ns|us|µs|μs|ms|s|m|h))+)$"
+    }
+  }
+}
